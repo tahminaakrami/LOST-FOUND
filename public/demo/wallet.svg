@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Brown leather wallet with cards">
+  <defs>
+    <linearGradient id="w-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a3a52"/>
+      <stop offset=".55" stop-color="#16233a"/>
+      <stop offset="1" stop-color="#0b1220"/>
+    </linearGradient>
+    <radialGradient id="w-glow" cx=".2" cy=".15" r=".75">
+      <stop offset="0" stop-color="#f59e0b" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="w-cool" cx=".9" cy=".9" r=".6">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="w-leather" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c48c56"/>
+      <stop offset=".5" stop-color="#9c6938"/>
+      <stop offset="1" stop-color="#6f4520"/>
+    </linearGradient>
+    <linearGradient id="w-flap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b8824d"/>
+      <stop offset="1" stop-color="#8b5b2d"/>
+    </linearGradient>
+    <linearGradient id="w-card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8ea"/>
+      <stop offset="1" stop-color="#e7d6b8"/>
+    </linearGradient>
+    <linearGradient id="w-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset=".5" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#b45309"/>
+    </linearGradient>
+    <filter id="w-blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+  </defs>
+  <rect width="800" height="500" fill="url(#w-bg)"/>
+  <rect width="800" height="500" fill="url(#w-glow)"/>
+  <rect width="800" height="500" fill="url(#w-cool)"/>
+  <g fill="#ffffff" opacity=".14">
+    <circle cx="118" cy="92" r="3"/><circle cx="164" cy="64" r="2"/><circle cx="92" cy="168" r="2"/>
+    <circle cx="672" cy="70" r="2.5"/><circle cx="722" cy="128" r="2"/><circle cx="634" cy="410" r="2.5"/>
+    <circle cx="708" cy="360" r="2"/><circle cx="140" cy="420" r="2"/>
+  </g>
+  <circle cx="646" cy="112" r="118" fill="#f59e0b" opacity=".08"/>
+  <circle cx="128" cy="404" r="92" fill="#38bdf8" opacity=".08"/>
+  <ellipse cx="404" cy="410" rx="248" ry="26" fill="#020617" opacity=".6" filter="url(#w-blur)"/>
+  <g transform="rotate(-7 400 262)">
+    <rect x="300" y="118" width="252" height="118" rx="14" transform="rotate(5 426 177)" fill="#cfd8e3"/>
+    <rect x="286" y="128" width="256" height="118" rx="14" transform="rotate(-2 414 187)" fill="url(#w-card)"/>
+    <rect x="306" y="150" width="36" height="28" rx="6" fill="url(#w-gold)"/>
+    <rect x="306" y="194" width="118" height="8" rx="4" fill="#9c7b4a" opacity=".7"/>
+    <rect x="306" y="210" width="76" height="7" rx="3.5" fill="#9c7b4a" opacity=".45"/>
+    <rect x="245" y="176" width="310" height="206" rx="28" fill="url(#w-leather)"/>
+    <rect x="245" y="176" width="310" height="206" rx="28" fill="none" stroke="#5b3818" stroke-opacity=".5" stroke-width="2"/>
+    <path d="M273 176h254a28 28 0 0 1 28 28v84a20 20 0 0 1-20 20H265a20 20 0 0 1-20-20v-84a28 28 0 0 1 28-28Z" fill="url(#w-flap)"/>
+    <rect x="259" y="190" width="282" height="104" rx="18" fill="none" stroke="#ffe2b8" stroke-opacity=".55" stroke-width="2" stroke-dasharray="7 7"/>
+    <circle cx="400" cy="266" r="19" fill="#3a2410" opacity=".4"/>
+    <circle cx="400" cy="264" r="15" fill="url(#w-gold)"/>
+    <circle cx="400" cy="264" r="9" fill="none" stroke="#fff5d6" stroke-opacity=".7" stroke-width="2"/>
+    <circle cx="395" cy="259" r="3" fill="#fff7d6" opacity=".8"/>
+    <rect x="263" y="356" width="274" height="3" rx="1.5" fill="#ffe2b8" opacity=".18"/>
+  </g>
+  <g transform="translate(618 150)" fill="#fde68a">
+    <path d="M0 10c1.4 9 4.6 12.2 13.6 13.6C4.6 25 1.4 28.2 0 37.2-1.4 28.2-4.6 25-13.6 23.6-4.6 22.2-1.4 19 0 10Z" opacity=".95"/>
+  </g>
+  <g transform="translate(160 318)" fill="#fde68a" opacity=".7">
+    <path d="M0 6c.8 5.2 2.6 7 7.8 7.8C2.6 14.6.8 16.4 0 21.6-.8 16.4-2.6 14.6-7.8 13.8-2.6 13 .8 11.2 0 6Z"/>
+  </g>
+</svg>

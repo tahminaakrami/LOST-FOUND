@@ -1,0 +1,432 @@
+"use client";
+
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type FormEvent,
+} from "react";
+import { CATEGORIES, type Category, type Item, type ItemStatus } from "@/lib/types";
+import { cn, fileToOptimizedDataUrl } from "@/lib/utils";
+import {
+  ArrowRightIcon,
+  CATEGORY_ICONS,
+  CheckIcon,
+  HandHeartIcon,
+  ImageIcon,
+  SearchXIcon,
+  TrashIcon,
+  XIcon,
+} from "./icons";
+
+export type NewItemDraft = Omit<Item, "id" | "createdAt" | "demo">;
+
+interface ReportModalProps {
+  onClose: () => void;
+  onSubmit: (draft: NewItemDraft) => void;
+}
+
+interface FormState {
+  status: ItemStatus;
+  title: string;
+  category: Category | "";
+  location: string;
+  description: string;
+  contact: string;
+  image: string | null;
+}
+
+type ErrorKey = "title" | "category" | "location" | "description" | "contact" | "image";
+type FormErrors = Partial<Record<ErrorKey, string>>;
+
+const MAX_DESCRIPTION = 400;
+
+const INITIAL_FORM: FormState = {
+  status: "lost",
+  title: "",
+  category: "",
+  location: "",
+  description: "",
+  contact: "",
+  image: null,
+};
+
+export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
+  const [form, setForm] = useState<FormState>(INITIAL_FORM);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [dragging, setDragging] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    dialogRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  function update<K extends keyof FormState>(key: K, value: FormState[K], errorKey?: ErrorKey) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    if (errorKey && errors[errorKey]) {
+      setErrors((prev) => ({ ...prev, [errorKey]: undefined }));
+    }
+  }
+
+  async function handleFile(file: File | null | undefined) {
+    if (!file) return;
+    setErrors((prev) => ({ ...prev, image: undefined }));
+    setProcessing(true);
+    try {
+      const dataUrl = await fileToOptimizedDataUrl(file);
+      setForm((prev) => ({ ...prev, image: dataUrl }));
+    } catch (error) {
+      setErrors((prev) => ({
+        ...prev,
+        image: error instanceof Error ? error.message : "We couldn't load that image. Please try another one.",
+      }));
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  function onFileInput(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    void handleFile(file);
+    event.target.value = "";
+  }
+
+  function onDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setDragging(false);
+    void handleFile(event.dataTransfer.files?.[0]);
+  }
+
+  function removeImage() {
+    update("image", null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (processing) return;
+
+    const title = form.title.trim();
+    const location = form.location.trim();
+    const description = form.description.trim();
+    const contact = form.contact.trim();
+    const nextErrors: FormErrors = {};
+
+    if (title.length < 3) nextErrors.title = "Give your item a short, clear title.";
+    if (!form.category) nextErrors.category = "Pick the category that fits best.";
+    if (location.length < 2) nextErrors.location = "Tell people where it was lost or found.";
+    if (description.length < 10) nextErrors.description = "Add a few details so the right person can recognise it.";
+    if (contact.length < 5) nextErrors.contact = "Add a phone number or WhatsApp so people can reach you.";
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      requestAnimationFrame(() => {
+        dialogRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      });
+      return;
+    }
+
+    onSubmit({
+      status: form.status,
+      title,
+      category: form.category as Category,
+      location,
+      description,
+      contact,
+      image: form.image,
+    });
+  }
+
+  const isLost = form.status === "lost";
+
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        className="modal report-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="report-modal-title"
+        tabIndex={-1}
+      >
+        <div className="modal-head">
+          <div>
+            <h2 id="report-modal-title" className="modal-title">
+              Report an item
+            </h2>
+            <p className="modal-sub">Takes less than a minute. No account needed.</p>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close report form">
+            <XIcon size={20} />
+          </button>
+        </div>
+
+        <form className="modal-form" onSubmit={handleSubmit} noValidate>
+          <div className="modal-body">
+            <div className="field">
+              <span className="field-label" id="status-label">
+                What happened?
+              </span>
+              <div className="status-options" role="group" aria-labelledby="status-label">
+                <button
+                  type="button"
+                  className={cn("status-option status-option--lost", isLost && "is-active")}
+                  aria-pressed={isLost}
+                  onClick={() => update("status", "lost")}
+                >
+                  <span className="status-option-icon">
+                    <SearchXIcon size={22} />
+                  </span>
+                  <span className="status-option-text">
+                    <strong>I Lost Something</strong>
+                    <small>Ask the community for help</small>
+                  </span>
+                  <span className="status-option-check" aria-hidden="true">
+                    {isLost && <CheckIcon size={13} />}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={cn("status-option status-option--found", !isLost && "is-active")}
+                  aria-pressed={!isLost}
+                  onClick={() => update("status", "found")}
+                >
+                  <span className="status-option-icon">
+                    <HandHeartIcon size={22} />
+                  </span>
+                  <span className="status-option-text">
+                    <strong>I Found Something</strong>
+                    <small>Help return it to its owner</small>
+                  </span>
+                  <span className="status-option-check" aria-hidden="true">
+                    {!isLost && <CheckIcon size={13} />}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="form-grid">
+              <div className="field field--full">
+                <label className="field-label" htmlFor="report-title">
+                  Item title
+                </label>
+                <input
+                  id="report-title"
+                  type="text"
+                  className={cn("input", errors.title && "has-error")}
+                  placeholder={isLost ? "e.g. Black backpack with laptop" : "e.g. Set of house keys"}
+                  value={form.title}
+                  maxLength={70}
+                  onChange={(event) => update("title", event.target.value, "title")}
+                  aria-invalid={Boolean(errors.title)}
+                  aria-describedby={errors.title ? "err-title" : undefined}
+                />
+                {errors.title && (
+                  <p className="field-error" id="err-title" role="alert">
+                    {errors.title}
+                  </p>
+                )}
+              </div>
+
+              <div className="field field--full">
+                <span className="field-label" id="category-label">
+                  Category
+                </span>
+                <div
+                  className={cn("chip-select", errors.category && "has-error")}
+                  role="group"
+                  aria-labelledby="category-label"
+                  aria-invalid={Boolean(errors.category)}
+                  aria-describedby={errors.category ? "err-category" : undefined}
+                  tabIndex={-1}
+                >
+                  {CATEGORIES.map((category) => {
+                    const Icon = CATEGORY_ICONS[category];
+                    const active = form.category === category;
+                    return (
+                      <button
+                        key={category}
+                        type="button"
+                        className={cn("select-chip", active && "is-active")}
+                        aria-pressed={active}
+                        onClick={() => update("category", category, "category")}
+                      >
+                        <Icon size={15} />
+                        {category}
+                      </button>
+                    );
+                  })}
+                </div>
+                {errors.category && (
+                  <p className="field-error" id="err-category" role="alert">
+                    {errors.category}
+                  </p>
+                )}
+              </div>
+
+              <div className="field">
+                <label className="field-label" htmlFor="report-location">
+                  Location / Area
+                </label>
+                <input
+                  id="report-location"
+                  type="text"
+                  className={cn("input", errors.location && "has-error")}
+                  placeholder="e.g. Near Herat Citadel"
+                  value={form.location}
+                  maxLength={80}
+                  onChange={(event) => update("location", event.target.value, "location")}
+                  aria-invalid={Boolean(errors.location)}
+                  aria-describedby={errors.location ? "err-location" : undefined}
+                />
+                {errors.location && (
+                  <p className="field-error" id="err-location" role="alert">
+                    {errors.location}
+                  </p>
+                )}
+              </div>
+
+              <div className="field">
+                <label className="field-label" htmlFor="report-contact">
+                  Contact <span className="field-optional">WhatsApp / Phone</span>
+                </label>
+                <input
+                  id="report-contact"
+                  type="text"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  className={cn("input", errors.contact && "has-error")}
+                  placeholder="+93 79 000 0000"
+                  value={form.contact}
+                  maxLength={60}
+                  onChange={(event) => update("contact", event.target.value, "contact")}
+                  aria-invalid={Boolean(errors.contact)}
+                  aria-describedby={errors.contact ? "err-contact" : "hint-contact"}
+                />
+                {errors.contact ? (
+                  <p className="field-error" id="err-contact" role="alert">
+                    {errors.contact}
+                  </p>
+                ) : (
+                  <p className="field-hint" id="hint-contact">
+                    Only revealed when someone taps Contact / Claim.
+                  </p>
+                )}
+              </div>
+
+              <div className="field field--full">
+                <label className="field-label" htmlFor="report-description">
+                  Description
+                </label>
+                <textarea
+                  id="report-description"
+                  className={cn("textarea", errors.description && "has-error")}
+                  placeholder="Colour, brand, distinguishing marks, what was inside, and when you last saw it…"
+                  rows={4}
+                  value={form.description}
+                  maxLength={MAX_DESCRIPTION}
+                  onChange={(event) => update("description", event.target.value, "description")}
+                  aria-invalid={Boolean(errors.description)}
+                  aria-describedby={errors.description ? "err-description" : undefined}
+                />
+                <div className="field-meta">
+                  {errors.description ? (
+                    <p className="field-error" id="err-description" role="alert">
+                      {errors.description}
+                    </p>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="char-count">
+                    {form.description.length}/{MAX_DESCRIPTION}
+                  </span>
+                </div>
+              </div>
+
+              <div className="field field--full">
+                <label className="field-label" htmlFor="report-image">
+                  Photo <span className="field-optional">optional</span>
+                </label>
+                {form.image ? (
+                  <div className="image-preview">
+                    <img src={form.image} alt="Preview of the photo you selected" />
+                    <button type="button" className="image-remove" onClick={removeImage}>
+                      <TrashIcon size={15} />
+                      Remove photo
+                    </button>
+                  </div>
+                ) : (
+                  <label
+                    className={cn("dropzone", dragging && "is-dragging", errors.image && "has-error")}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      setDragging(true);
+                    }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={onDrop}
+                  >
+                    <input
+                      ref={fileInputRef}
+                      id="report-image"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                      className="sr-only"
+                      onChange={onFileInput}
+                      aria-invalid={Boolean(errors.image)}
+                      aria-describedby={errors.image ? "err-image" : undefined}
+                    />
+                    <span className="dropzone-icon">
+                      {processing ? <span className="spinner" aria-hidden="true" /> : <ImageIcon size={22} />}
+                    </span>
+                    <span className="dropzone-title">
+                      {processing ? "Preparing your photo…" : "Tap to upload a photo"}
+                    </span>
+                    <span className="dropzone-hint">or drag and drop · JPG, PNG or WebP · up to 10 MB</span>
+                  </label>
+                )}
+                {errors.image && (
+                  <p className="field-error" id="err-image" role="alert">
+                    {errors.image}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-foot">
+            <button type="button" className="btn btn-ghost" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary btn-grow" disabled={processing}>
+              {processing ? (
+                "One moment…"
+              ) : (
+                <>
+                  Post {isLost ? "lost" : "found"} item
+                  <ArrowRightIcon size={18} />
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
