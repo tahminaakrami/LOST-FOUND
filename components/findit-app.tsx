@@ -1,17 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEMO_COUNTS, getDemoItems } from "@/lib/demo-data";
-import { loadStoredItems, saveStoredItems } from "@/lib/storage";
-import type { CategoryFilter, FilterTab, Item } from "@/lib/types";
-import { makeId } from "@/lib/utils";
+import { DEMO_COUNTS } from "@/lib/demo-data";
+import { fetchItems, postItem } from "@/lib/api";
+import type { CategoryFilter, FilterTab, Item, ItemDraft } from "@/lib/types";
 import ContactModal from "./contact-modal";
 import FilterBar from "./filter-bar";
 import Hero from "./hero";
 import HowItWorks from "./how-it-works";
 import { ArrowUpDownIcon, CheckIcon, InboxIcon, PlusIcon, XIcon } from "./icons";
 import ItemCard from "./item-card";
-import ReportModal, { type NewItemDraft } from "./report-modal";
+import ReportModal from "./report-modal";
 import SiteHeader from "./site-header";
 import SiteFooter, { CtaBand } from "./site-footer";
 
@@ -22,20 +21,26 @@ interface ToastState {
   message: string;
 }
 
-function FeedSkeleton() {
+function FeedLoading() {
   return (
-    <div className="feed-grid" aria-hidden="true">
-      {[0, 1, 2].map((key) => (
-        <div key={key} className="card card--skeleton">
-          <div className="skeleton skeleton-media" />
-          <div className="card-body">
-            <div className="skeleton skeleton-line w-70" />
-            <div className="skeleton skeleton-line w-45" />
-            <div className="skeleton skeleton-line w-95" />
-            <div className="skeleton skeleton-line w-80" />
-          </div>
-        </div>
-      ))}
+    <div className="feed-loading" role="status" aria-live="polite">
+      <span className="spinner spinner--lg" aria-hidden="true" />
+      <p>Loading the latest items…</p>
+    </div>
+  );
+}
+
+function FeedError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="feed-error" role="alert">
+      <span className="empty-icon">
+        <InboxIcon size={30} />
+      </span>
+      <h3>We couldn&apos;t load the feed</h3>
+      <p>{message}</p>
+      <button type="button" className="btn btn-primary" onClick={onRetry}>
+        Try again
+      </button>
     </div>
   );
 }
@@ -50,12 +55,67 @@ export default function FindItApp() {
   const [contactItem, setContactItem] = useState<Item | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const stored = loadStoredItems();
-    const merged = [...stored, ...getDemoItems()].sort((a, b) => b.createdAt - a.createdAt);
-    setItems(merged);
+    const controller = new AbortController();
+    setLoadError(null);
+    fetchItems(controller.signal)
+      .then((next) => {
+        if (controller.signal.aborted) return;
+        setItems(next);
+        setLoadError(null);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setLoadError(
+          error instanceof Error ? error.message : "Please check your connection and try again.",
+        );
+      });
+    return () => controller.abort();
+  }, [reloadKey]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let controller: AbortController | null = null;
+
+    async function refresh() {
+      if (document.visibilityState === "hidden") return;
+      controller?.abort();
+      const current = new AbortController();
+      controller = current;
+      try {
+        const next = await fetchItems(current.signal);
+        if (cancelled) return;
+        setItems(next);
+        setLoadError(null);
+      } catch {
+      } finally {
+        if (controller === current) controller = null;
+      }
+    }
+
+    const timer = window.setInterval(refresh, 10000);
+
+    function onFocus() {
+      void refresh();
+    }
+
+    function onVisibilityChange() {
+      if (document.visibilityState === "visible") void refresh();
+    }
+
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      controller?.abort();
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, []);
 
   const showToast = useCallback((message: string) => {
@@ -150,23 +210,27 @@ export default function FindItApp() {
     setContactItem(item);
   }
 
-  function handleCreate(draft: NewItemDraft) {
-    const item: Item = { ...draft, id: makeId(), createdAt: Date.now(), demo: false };
-    const base = items ?? getDemoItems();
-    const next = [item, ...base];
-    setItems(next);
-    const saved = saveStoredItems(next.filter((entry) => !entry.demo));
+  function retryFeed() {
+    setItems(null);
+    setLoadError(null);
+    setReloadKey((key) => key + 1);
+  }
+
+  async function handleCreate(draft: ItemDraft) {
+    const item = await postItem(draft);
+    setItems((prev) => {
+      const base = prev ?? [];
+      return [item, ...base.filter((entry) => entry.id !== item.id)].sort(
+        (a, b) => b.createdAt - a.createdAt,
+      );
+    });
     setReportOpen(false);
     setTab("all");
     setCategory("all");
     setQuery("");
     setSort("newest");
     setHighlightId(item.id);
-    showToast(
-      saved
-        ? `Your ${item.status} item is live — it's at the top of the feed.`
-        : "Posted for this visit. Your browser storage is full, so it won't survive a refresh.",
-    );
+    showToast(`Your ${item.status} item is live — it's at the top of the feed.`);
     window.setTimeout(() => {
       document.getElementById("feed")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 100);
@@ -177,7 +241,12 @@ export default function FindItApp() {
   if (trimmedQuery) summaryParts.push(`matching “${trimmedQuery}”`);
   if (tab !== "all") summaryParts.push(tab === "lost" ? "· Lost" : "· Found");
   if (category !== "all") summaryParts.push(`· ${category}`);
-  const summary = items === null ? "Loading the latest items…" : summaryParts.join(" ");
+  const summary =
+    items === null
+      ? loadError
+        ? "The feed is temporarily unavailable."
+        : "Loading the latest items…"
+      : summaryParts.join(" ");
 
   return (
     <div id="top" className="app">
@@ -228,7 +297,11 @@ export default function FindItApp() {
             </div>
 
             {items === null ? (
-              <FeedSkeleton />
+              loadError ? (
+                <FeedError message={loadError} onRetry={retryFeed} />
+              ) : (
+                <FeedLoading />
+              )
             ) : filtered.length > 0 ? (
               <div className="feed-grid">
                 {filtered.map((item, index) => (

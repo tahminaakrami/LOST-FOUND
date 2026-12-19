@@ -20,6 +20,21 @@ export interface Item {
   demo?: boolean;
 }
 
+export type ItemDraft = Omit<Item, "id" | "createdAt" | "demo">;
+
+export const ITEM_LIMITS = {
+  titleMin: 3,
+  titleMax: 70,
+  locationMin: 2,
+  locationMax: 80,
+  descriptionMin: 10,
+  descriptionMax: 400,
+  contactMin: 5,
+  contactMax: 60,
+  imageMax: 2_000_000,
+  searchMax: 80,
+} as const;
+
 export type FilterTab = "all" | ItemStatus;
 export type CategoryFilter = "all" | Category;
 

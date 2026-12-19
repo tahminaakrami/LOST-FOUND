@@ -507,6 +507,25 @@
   }
 }
 
+.spinner--button {
+  width: 16px;
+  height: 16px;
+  border-color: rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+}
+
+.form-alert {
+  margin: 0 0 4px;
+  padding: 11px 13px;
+  border: 1px solid #fecdd3;
+  border-radius: 12px;
+  background: #fff1f2;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #9f1239;
+}
+
 .image-preview {
   position: relative;
   overflow: hidden;

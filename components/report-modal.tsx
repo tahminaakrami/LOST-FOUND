@@ -8,7 +8,8 @@ import {
   type DragEvent,
   type FormEvent,
 } from "react";
-import { CATEGORIES, type Category, type Item, type ItemStatus } from "@/lib/types";
+import { CATEGORIES, ITEM_LIMITS, type Category, type ItemDraft, type ItemStatus } from "@/lib/types";
+import { ApiError } from "@/lib/api";
 import { cn, fileToOptimizedDataUrl } from "@/lib/utils";
 import {
   ArrowRightIcon,
@@ -21,11 +22,11 @@ import {
   XIcon,
 } from "./icons";
 
-export type NewItemDraft = Omit<Item, "id" | "createdAt" | "demo">;
+export type NewItemDraft = ItemDraft;
 
 interface ReportModalProps {
   onClose: () => void;
-  onSubmit: (draft: NewItemDraft) => void;
+  onSubmit: (draft: ItemDraft) => Promise<void>;
 }
 
 interface FormState {
@@ -41,7 +42,12 @@ interface FormState {
 type ErrorKey = "title" | "category" | "location" | "description" | "contact" | "image";
 type FormErrors = Partial<Record<ErrorKey, string>>;
 
-const MAX_DESCRIPTION = 400;
+const MAX_DESCRIPTION = ITEM_LIMITS.descriptionMax;
+const ERROR_KEYS: ErrorKey[] = ["title", "category", "location", "description", "contact", "image"];
+
+function isErrorKey(value: string): value is ErrorKey {
+  return ERROR_KEYS.includes(value as ErrorKey);
+}
 
 const INITIAL_FORM: FormState = {
   status: "lost",
@@ -58,6 +64,8 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
   const [errors, setErrors] = useState<FormErrors>({});
   const [dragging, setDragging] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -67,14 +75,15 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !submitting) onClose();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, submitting]);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K], errorKey?: ErrorKey) {
     setForm((prev) => ({ ...prev, [key]: value }));
+    if (submitError) setSubmitError(null);
     if (errorKey && errors[errorKey]) {
       setErrors((prev) => ({ ...prev, [errorKey]: undefined }));
     }
@@ -114,9 +123,9 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (processing) return;
+    if (processing || submitting) return;
 
     const title = form.title.trim();
     const location = form.location.trim();
@@ -124,11 +133,19 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
     const contact = form.contact.trim();
     const nextErrors: FormErrors = {};
 
-    if (title.length < 3) nextErrors.title = "Give your item a short, clear title.";
+    if (title.length < ITEM_LIMITS.titleMin || title.length > ITEM_LIMITS.titleMax) {
+      nextErrors.title = "Give your item a short, clear title.";
+    }
     if (!form.category) nextErrors.category = "Pick the category that fits best.";
-    if (location.length < 2) nextErrors.location = "Tell people where it was lost or found.";
-    if (description.length < 10) nextErrors.description = "Add a few details so the right person can recognise it.";
-    if (contact.length < 5) nextErrors.contact = "Add a phone number or WhatsApp so people can reach you.";
+    if (location.length < ITEM_LIMITS.locationMin || location.length > ITEM_LIMITS.locationMax) {
+      nextErrors.location = "Tell people where it was lost or found.";
+    }
+    if (description.length < ITEM_LIMITS.descriptionMin || description.length > ITEM_LIMITS.descriptionMax) {
+      nextErrors.description = "Add a few details so the right person can recognise it.";
+    }
+    if (contact.length < ITEM_LIMITS.contactMin || contact.length > ITEM_LIMITS.contactMax) {
+      nextErrors.contact = "Add a phone number or WhatsApp so people can reach you.";
+    }
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
@@ -138,15 +155,39 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
       return;
     }
 
-    onSubmit({
-      status: form.status,
-      title,
-      category: form.category as Category,
-      location,
-      description,
-      contact,
-      image: form.image,
-    });
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        status: form.status,
+        title,
+        category: form.category as Category,
+        location,
+        description,
+        contact,
+        image: form.image,
+      });
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setSubmitError(error.message);
+        if (error.fields) {
+          const fieldErrors: FormErrors = {};
+          for (const [key, message] of Object.entries(error.fields)) {
+            if (isErrorKey(key)) fieldErrors[key] = message;
+          }
+          if (Object.keys(fieldErrors).length > 0) {
+            setErrors((prev) => ({ ...prev, ...fieldErrors }));
+          }
+        }
+      } else {
+        setSubmitError("We couldn't post your item. Please check your connection and try again.");
+      }
+      requestAnimationFrame(() => {
+        dialogRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   const isLost = form.status === "lost";
@@ -155,7 +196,7 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
     <div
       className="modal-backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !submitting) onClose();
       }}
     >
       <div
@@ -164,6 +205,7 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="report-modal-title"
+        aria-busy={submitting}
         tabIndex={-1}
       >
         <div className="modal-head">
@@ -173,7 +215,13 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
             </h2>
             <p className="modal-sub">Takes less than a minute. No account needed.</p>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close report form">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onClose}
+            disabled={submitting}
+            aria-label="Close report form"
+          >
             <XIcon size={20} />
           </button>
         </div>
@@ -233,7 +281,7 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
                   className={cn("input", errors.title && "has-error")}
                   placeholder={isLost ? "e.g. Black backpack with laptop" : "e.g. Set of house keys"}
                   value={form.title}
-                  maxLength={70}
+                  maxLength={ITEM_LIMITS.titleMax}
                   onChange={(event) => update("title", event.target.value, "title")}
                   aria-invalid={Boolean(errors.title)}
                   aria-describedby={errors.title ? "err-title" : undefined}
@@ -291,7 +339,7 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
                   className={cn("input", errors.location && "has-error")}
                   placeholder="e.g. Near Herat Citadel"
                   value={form.location}
-                  maxLength={80}
+                  maxLength={ITEM_LIMITS.locationMax}
                   onChange={(event) => update("location", event.target.value, "location")}
                   aria-invalid={Boolean(errors.location)}
                   aria-describedby={errors.location ? "err-location" : undefined}
@@ -315,7 +363,7 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
                   className={cn("input", errors.contact && "has-error")}
                   placeholder="+93 79 000 0000"
                   value={form.contact}
-                  maxLength={60}
+                  maxLength={ITEM_LIMITS.contactMax}
                   onChange={(event) => update("contact", event.target.value, "contact")}
                   aria-invalid={Boolean(errors.contact)}
                   aria-describedby={errors.contact ? "err-contact" : "hint-contact"}
@@ -410,12 +458,27 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
             </div>
           </div>
 
+          {submitError && (
+            <div className="form-alert" role="alert">
+              {submitError}
+            </div>
+          )}
+
           <div className="modal-foot">
-            <button type="button" className="btn btn-ghost" onClick={onClose}>
+            <button type="button" className="btn btn-ghost" onClick={onClose} disabled={submitting}>
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary btn-grow" disabled={processing}>
-              {processing ? (
+            <button
+              type="submit"
+              className="btn btn-primary btn-grow"
+              disabled={processing || submitting}
+            >
+              {submitting ? (
+                <>
+                  <span className="spinner spinner--button" aria-hidden="true" />
+                  Posting…
+                </>
+              ) : processing ? (
                 "One moment…"
               ) : (
                 <>

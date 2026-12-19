@@ -1,8 +1,8 @@
 import type { Item } from "./types";
 
-type DemoSeed = Omit<Item, "createdAt"> & { hoursAgo: number };
+export type DemoSeed = Omit<Item, "createdAt"> & { hoursAgo: number };
 
-const DEMO_SEEDS: DemoSeed[] = [
+export const DEMO_SEEDS: DemoSeed[] = [
   {
     id: "demo-wallet",
     status: "lost",
@@ -56,13 +56,6 @@ const DEMO_SEEDS: DemoSeed[] = [
     hoursAgo: 26,
   },
 ];
-
-export function getDemoItems(now = Date.now()): Item[] {
-  return DEMO_SEEDS.map(({ hoursAgo, ...seed }) => ({
-    ...seed,
-    createdAt: now - hoursAgo * 60 * 60 * 1000,
-  }));
-}
 
 export const DEMO_COUNTS = {
   all: DEMO_SEEDS.length,
