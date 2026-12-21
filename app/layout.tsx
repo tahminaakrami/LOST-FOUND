@@ -1,15 +1,25 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const title = "FINDIT — Lost & Found in Herat";
+const title = "FINDIT — Lost & Found for Campuses & Venues";
 const description =
-  "FINDIT is a free, mobile-first lost and found board for Herat. Report lost or found items in under a minute and reconnect with what matters.";
+  "FINDIT is the dedicated lost and found board for universities, schools, hospitals, offices and conferences. Staff log found items in seconds; owners check their venue's live board.";
+const keywords = [
+  "lost and found",
+  "Herat University",
+  "Herat Regional Hospital",
+  "campus lost and found",
+  "venue lost and found",
+  "Herat",
+  "Afghanistan",
+  "FINDIT",
+];
 
 export const metadata: Metadata = {
   title,
   description,
   applicationName: "FINDIT",
-  keywords: ["lost and found", "Herat", "Afghanistan", "FINDIT", "lost items", "found items"],
+  keywords,
   openGraph: {
     title,
     description,

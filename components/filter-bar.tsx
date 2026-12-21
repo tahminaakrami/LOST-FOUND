@@ -1,14 +1,17 @@
 "use client";
 
-import { CATEGORIES, type CategoryFilter, type FilterTab } from "@/lib/types";
+import { CATEGORIES, VENUES, type CategoryFilter, type FilterTab, type VenueFilter } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { BuildingIcon, ChevronDownIcon, VENUE_ICONS } from "./icons";
 
 interface FilterBarProps {
   tab: FilterTab;
   category: CategoryFilter;
+  venue: VenueFilter;
   counts: { all: number; lost: number; found: number };
   onTabChange: (tab: FilterTab) => void;
   onCategoryChange: (category: CategoryFilter) => void;
+  onVenueChange: (venue: VenueFilter) => void;
 }
 
 const TABS: Array<{ value: FilterTab; label: string }> = [
@@ -17,7 +20,17 @@ const TABS: Array<{ value: FilterTab; label: string }> = [
   { value: "found", label: "Found" },
 ];
 
-export default function FilterBar({ tab, category, counts, onTabChange, onCategoryChange }: FilterBarProps) {
+export default function FilterBar({
+  tab,
+  category,
+  venue,
+  counts,
+  onTabChange,
+  onCategoryChange,
+  onVenueChange,
+}: FilterBarProps) {
+  const VenueIcon = venue === "all" ? BuildingIcon : VENUE_ICONS[venue];
+
   return (
     <div className="filter-bar">
       <div className="container filter-inner">
@@ -36,6 +49,25 @@ export default function FilterBar({ tab, category, counts, onTabChange, onCatego
             </button>
           ))}
         </div>
+        <span className="filter-divider" aria-hidden="true" />
+        <label className={cn("venue-filter", venue !== "all" && "is-active")}>
+          <VenueIcon size={15} />
+          <span className="sr-only">Filter by venue or institution</span>
+          <select
+            className="venue-filter-select"
+            value={venue}
+            onChange={(event) => onVenueChange(event.target.value as VenueFilter)}
+            aria-label="Filter by venue or institution"
+          >
+            <option value="all">All venues</option>
+            {VENUES.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+          <ChevronDownIcon size={14} />
+        </label>
         <span className="filter-divider" aria-hidden="true" />
         <div className="filter-cats" role="group" aria-label="Filter by category">
           <button

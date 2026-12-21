@@ -12,6 +12,7 @@ import {
   PinIcon,
   SearchXIcon,
   ShieldIcon,
+  VENUE_ICONS,
   WhatsAppIcon,
   XIcon,
 } from "./icons";
@@ -36,6 +37,7 @@ export default function ContactModal({ item, onClose }: ContactModalProps) {
 
   const isLost = item.status === "lost";
   const CategoryIcon = CATEGORY_ICONS[item.category] ?? CATEGORY_ICONS.Other;
+  const VenueIcon = VENUE_ICONS[item.venue] ?? VENUE_ICONS["Public / Other"];
   const slug = CATEGORY_META[item.category]?.slug ?? "other";
   const whatsappUrl = buildWhatsAppUrl(item.contact, message.trim() || buildDefaultMessage(item));
   const telUrl = buildTelUrl(item.contact);
@@ -106,6 +108,10 @@ export default function ContactModal({ item, onClose }: ContactModalProps) {
             </div>
             <div className="contact-item-meta">
               <span className="contact-item-title">{item.category}</span>
+              <span className="contact-item-line">
+                <VenueIcon size={14} />
+                {item.venue}
+              </span>
               <span className="contact-item-line">
                 <PinIcon size={14} />
                 {item.location}

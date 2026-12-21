@@ -1,12 +1,22 @@
 import {
   CATEGORIES,
   ITEM_LIMITS,
+  VENUES,
   type Category,
   type ItemDraft,
   type ItemStatus,
+  type Venue,
 } from "./types";
 
-export type ItemField = "status" | "title" | "category" | "location" | "description" | "contact" | "image";
+export type ItemField =
+  | "status"
+  | "title"
+  | "category"
+  | "venue"
+  | "location"
+  | "description"
+  | "contact"
+  | "image";
 
 export interface ItemValidation {
   draft?: ItemDraft;
@@ -26,6 +36,7 @@ export function validateItemInput(value: unknown): ItemValidation {
   const status = readText(input.status);
   const title = readText(input.title);
   const category = readText(input.category);
+  const venue = readText(input.venue);
   const location = readText(input.location);
   const description = readText(input.description);
   const contact = readText(input.contact);
@@ -41,8 +52,11 @@ export function validateItemInput(value: unknown): ItemValidation {
   if (!CATEGORIES.includes(category as Category)) {
     fields.category = "Pick the category that fits best.";
   }
+  if (!VENUES.includes(venue as Venue)) {
+    fields.venue = "Choose the venue or institution.";
+  }
   if (location.length < ITEM_LIMITS.locationMin || location.length > ITEM_LIMITS.locationMax) {
-    fields.location = "Tell people where it was lost or found.";
+    fields.location = "Tell people which room, desk or area it was lost or found in.";
   }
   if (description.length < ITEM_LIMITS.descriptionMin || description.length > ITEM_LIMITS.descriptionMax) {
     fields.description = "Add a few details so the right person can recognise it.";
@@ -71,6 +85,7 @@ export function validateItemInput(value: unknown): ItemValidation {
       status: status as ItemStatus,
       title,
       category: category as Category,
+      venue: venue as Venue,
       location,
       description,
       contact,

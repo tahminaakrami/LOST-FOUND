@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEMO_COUNTS } from "@/lib/demo-data";
 import { fetchItems, postItem } from "@/lib/api";
-import type { CategoryFilter, FilterTab, Item, ItemDraft } from "@/lib/types";
+import type { CategoryFilter, FilterTab, Item, ItemDraft, VenueFilter } from "@/lib/types";
 import ContactModal from "./contact-modal";
 import FilterBar from "./filter-bar";
 import Hero from "./hero";
@@ -50,6 +50,7 @@ export default function FindItApp() {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<FilterTab>("all");
   const [category, setCategory] = useState<CategoryFilter>("all");
+  const [venue, setVenue] = useState<VenueFilter>("all");
   const [sort, setSort] = useState<SortOrder>("newest");
   const [reportOpen, setReportOpen] = useState(false);
   const [contactItem, setContactItem] = useState<Item | null>(null);
@@ -181,23 +182,26 @@ export default function FindItApp() {
     const list = items.filter((item) => {
       if (tab !== "all" && item.status !== tab) return false;
       if (category !== "all" && item.category !== category) return false;
+      if (venue !== "all" && item.venue !== venue) return false;
       if (!needle) return true;
       return (
         item.title.toLowerCase().includes(needle) ||
         item.description.toLowerCase().includes(needle) ||
         item.location.toLowerCase().includes(needle) ||
-        item.category.toLowerCase().includes(needle)
+        item.category.toLowerCase().includes(needle) ||
+        item.venue.toLowerCase().includes(needle)
       );
     });
     return list.sort((a, b) => (sort === "newest" ? b.createdAt - a.createdAt : a.createdAt - b.createdAt));
-  }, [items, query, tab, category, sort]);
+  }, [items, query, tab, category, venue, sort]);
 
-  const hasActiveFilters = query.trim() !== "" || tab !== "all" || category !== "all";
+  const hasActiveFilters = query.trim() !== "" || tab !== "all" || category !== "all" || venue !== "all";
 
   function clearFilters() {
     setQuery("");
     setTab("all");
     setCategory("all");
+    setVenue("all");
   }
 
   function openReport() {
@@ -227,6 +231,7 @@ export default function FindItApp() {
     setReportOpen(false);
     setTab("all");
     setCategory("all");
+    setVenue("all");
     setQuery("");
     setSort("newest");
     setHighlightId(item.id);
@@ -241,6 +246,7 @@ export default function FindItApp() {
   if (trimmedQuery) summaryParts.push(`matching “${trimmedQuery}”`);
   if (tab !== "all") summaryParts.push(tab === "lost" ? "· Lost" : "· Found");
   if (category !== "all") summaryParts.push(`· ${category}`);
+  if (venue !== "all") summaryParts.push(`· ${venue}`);
   const summary =
     items === null
       ? loadError
@@ -258,6 +264,7 @@ export default function FindItApp() {
       <main>
         <Hero
           stats={stats}
+          items={items ?? []}
           query={query}
           onQueryChange={setQuery}
           onReport={openReport}
@@ -267,9 +274,11 @@ export default function FindItApp() {
         <FilterBar
           tab={tab}
           category={category}
+          venue={venue}
           counts={stats}
           onTabChange={setTab}
           onCategoryChange={setCategory}
+          onVenueChange={setVenue}
         />
 
         <section className="feed" id="feed" aria-labelledby="feed-title">
@@ -277,7 +286,7 @@ export default function FindItApp() {
             <div className="feed-head">
               <div>
                 <h2 id="feed-title" className="feed-title">
-                  Community feed
+                  Live venue board
                 </h2>
                 <p className="feed-sub" aria-live="polite">
                   {summary}
@@ -322,8 +331,8 @@ export default function FindItApp() {
                 <h3>{hasActiveFilters ? "No items match your search" : "No items yet"}</h3>
                 <p>
                   {hasActiveFilters
-                    ? "Try a different keyword, or clear the filters to see everything in the feed."
-                    : "Be the first to report a lost or found item in Herat."}
+                    ? "Try a different keyword or venue, or clear the filters to see everything on the board."
+                    : "Be the first to report a lost or found item at your venue."}
                 </p>
                 <div className="empty-actions">
                   {hasActiveFilters && (

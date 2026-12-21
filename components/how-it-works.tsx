@@ -1,27 +1,34 @@
-import { HandHeartIcon, MegaphoneIcon, SearchIcon } from "./icons";
+import { BuildingIcon, HandHeartIcon, MegaphoneIcon, SearchIcon } from "./icons";
 
 const STEPS = [
   {
     number: "01",
-    title: "Report it",
-    text: "Describe what you lost or found, add the area and an optional photo. It takes less than a minute.",
+    title: "Log a found item",
+    text: "Security, reception or staff describe the item, pick the venue and add the room or desk. It takes seconds — no account needed.",
     Icon: MegaphoneIcon,
     tone: "amber",
   },
   {
     number: "02",
-    title: "Find a match",
-    text: "Search the live feed or scan the latest lost and found posts around Herat.",
+    title: "Owners check the board",
+    text: "Students, patients and visitors search their venue's live board or scan every institution's latest posts in one place.",
     Icon: SearchIcon,
     tone: "navy",
   },
   {
     number: "03",
-    title: "Connect & recover",
-    text: "Tap Contact / Claim, send a quick message and arrange a safe handover in a public place.",
+    title: "Verify & hand over",
+    text: "Tap Contact / Claim, confirm the details and arrange a safe handover at the front desk, security office or reception.",
     Icon: HandHeartIcon,
     tone: "emerald",
   },
+];
+
+const VENUE_TYPES = [
+  { label: "Universities", Icon: BuildingIcon },
+  { label: "Schools & academies", Icon: BuildingIcon },
+  { label: "Hospitals & clinics", Icon: BuildingIcon },
+  { label: "Offices & conferences", Icon: BuildingIcon },
 ];
 
 export default function HowItWorks() {
@@ -29,9 +36,12 @@ export default function HowItWorks() {
     <section className="how" id="how-it-works" aria-labelledby="how-title">
       <div className="container">
         <div className="section-heading">
-          <span className="eyebrow">How FINDIT works</span>
-          <h2 id="how-title">Three steps from lost to found.</h2>
-          <p>No sign-up, no fees, no complicated process. Just neighbours helping neighbours.</p>
+          <span className="eyebrow">How FINDIT works for venues</span>
+          <h2 id="how-title">One live lost &amp; found board for every venue.</h2>
+          <p>
+            Built for the front desk, the security office and the people they serve. Staff log found
+            items in seconds and owners check the board immediately — no sign-up, no fees.
+          </p>
         </div>
         <div className="how-grid">
           {STEPS.map(({ number, title, text, Icon, tone }) => (
@@ -45,6 +55,15 @@ export default function HowItWorks() {
               <h3>{title}</h3>
               <p>{text}</p>
             </article>
+          ))}
+        </div>
+        <div className="venue-strip" aria-label="Venues FINDIT is built for">
+          <span className="venue-strip-label">Built for</span>
+          {VENUE_TYPES.map(({ label, Icon }) => (
+            <span key={label} className="venue-strip-item">
+              <Icon size={15} />
+              {label}
+            </span>
           ))}
         </div>
       </div>

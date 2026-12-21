@@ -1,6 +1,13 @@
 import type { NextRequest } from "next/server";
 import { createItem, DatabaseNotConfiguredError, listItems } from "@/lib/db";
-import { CATEGORIES, ITEM_LIMITS, type Category, type ItemStatus } from "@/lib/types";
+import {
+  CATEGORIES,
+  ITEM_LIMITS,
+  VENUES,
+  type Category,
+  type ItemStatus,
+  type Venue,
+} from "@/lib/types";
 import { validateItemInput } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +47,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const params = request.nextUrl.searchParams;
   const status = params.get("status");
   const category = params.get("category");
+  const venue = params.get("venue");
   const sort = params.get("sort");
   const q = params.get("q")?.trim() ?? "";
 
@@ -48,6 +56,9 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
   if (category !== null && !CATEGORIES.includes(category as Category)) {
     return json({ error: "That category does not exist." }, 400);
+  }
+  if (venue !== null && !VENUES.includes(venue as Venue)) {
+    return json({ error: "That venue does not exist." }, 400);
   }
   if (sort !== null && sort !== "newest" && sort !== "oldest") {
     return json({ error: "Sort must be newest or oldest." }, 400);
@@ -61,6 +72,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       q: q || undefined,
       status: (status ?? undefined) as ItemStatus | undefined,
       category: (category ?? undefined) as Category | undefined,
+      venue: (venue ?? undefined) as Venue | undefined,
       sort: (sort ?? undefined) as "newest" | "oldest" | undefined,
     });
     return json({ items });

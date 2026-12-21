@@ -8,7 +8,15 @@ import {
   type DragEvent,
   type FormEvent,
 } from "react";
-import { CATEGORIES, ITEM_LIMITS, type Category, type ItemDraft, type ItemStatus } from "@/lib/types";
+import {
+  CATEGORIES,
+  ITEM_LIMITS,
+  VENUES,
+  type Category,
+  type ItemDraft,
+  type ItemStatus,
+  type Venue,
+} from "@/lib/types";
 import { ApiError } from "@/lib/api";
 import { cn, fileToOptimizedDataUrl } from "@/lib/utils";
 import {
@@ -19,6 +27,7 @@ import {
   ImageIcon,
   SearchXIcon,
   TrashIcon,
+  VENUE_ICONS,
   XIcon,
 } from "./icons";
 
@@ -33,17 +42,26 @@ interface FormState {
   status: ItemStatus;
   title: string;
   category: Category | "";
+  venue: Venue | "";
   location: string;
   description: string;
   contact: string;
   image: string | null;
 }
 
-type ErrorKey = "title" | "category" | "location" | "description" | "contact" | "image";
+type ErrorKey = "title" | "category" | "venue" | "location" | "description" | "contact" | "image";
 type FormErrors = Partial<Record<ErrorKey, string>>;
 
 const MAX_DESCRIPTION = ITEM_LIMITS.descriptionMax;
-const ERROR_KEYS: ErrorKey[] = ["title", "category", "location", "description", "contact", "image"];
+const ERROR_KEYS: ErrorKey[] = [
+  "title",
+  "category",
+  "venue",
+  "location",
+  "description",
+  "contact",
+  "image",
+];
 
 function isErrorKey(value: string): value is ErrorKey {
   return ERROR_KEYS.includes(value as ErrorKey);
@@ -53,6 +71,7 @@ const INITIAL_FORM: FormState = {
   status: "lost",
   title: "",
   category: "",
+  venue: "",
   location: "",
   description: "",
   contact: "",
@@ -137,8 +156,9 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
       nextErrors.title = "Give your item a short, clear title.";
     }
     if (!form.category) nextErrors.category = "Pick the category that fits best.";
+    if (!form.venue) nextErrors.venue = "Choose the venue or institution.";
     if (location.length < ITEM_LIMITS.locationMin || location.length > ITEM_LIMITS.locationMax) {
-      nextErrors.location = "Tell people where it was lost or found.";
+      nextErrors.location = "Tell people which room, desk or area it was lost or found in.";
     }
     if (description.length < ITEM_LIMITS.descriptionMin || description.length > ITEM_LIMITS.descriptionMax) {
       nextErrors.description = "Add a few details so the right person can recognise it.";
@@ -162,6 +182,7 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
         status: form.status,
         title,
         category: form.category as Category,
+        venue: form.venue as Venue,
         location,
         description,
         contact,
@@ -213,7 +234,7 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
             <h2 id="report-modal-title" className="modal-title">
               Report an item
             </h2>
-            <p className="modal-sub">Takes less than a minute. No account needed.</p>
+            <p className="modal-sub">Add it to your venue&apos;s live board in under a minute.</p>
           </div>
           <button
             type="button"
@@ -329,15 +350,51 @@ export default function ReportModal({ onClose, onSubmit }: ReportModalProps) {
                 )}
               </div>
 
+              <div className="field field--full">
+                <span className="field-label" id="venue-label">
+                  Venue / Institution
+                </span>
+                <div
+                  className={cn("chip-select", errors.venue && "has-error")}
+                  role="group"
+                  aria-labelledby="venue-label"
+                  aria-invalid={Boolean(errors.venue)}
+                  aria-describedby={errors.venue ? "err-venue" : undefined}
+                  tabIndex={-1}
+                >
+                  {VENUES.map((venue) => {
+                    const Icon = VENUE_ICONS[venue];
+                    const active = form.venue === venue;
+                    return (
+                      <button
+                        key={venue}
+                        type="button"
+                        className={cn("select-chip", active && "is-active")}
+                        aria-pressed={active}
+                        onClick={() => update("venue", venue, "venue")}
+                      >
+                        <Icon size={15} />
+                        {venue}
+                      </button>
+                    );
+                  })}
+                </div>
+                {errors.venue && (
+                  <p className="field-error" id="err-venue" role="alert">
+                    {errors.venue}
+                  </p>
+                )}
+              </div>
+
               <div className="field">
                 <label className="field-label" htmlFor="report-location">
-                  Location / Area
+                  Room / Area
                 </label>
                 <input
                   id="report-location"
                   type="text"
                   className={cn("input", errors.location && "has-error")}
-                  placeholder="e.g. Near Herat Citadel"
+                  placeholder="e.g. Library, 2nd floor, Gate 2"
                   value={form.location}
                   maxLength={ITEM_LIMITS.locationMax}
                   onChange={(event) => update("location", event.target.value, "location")}

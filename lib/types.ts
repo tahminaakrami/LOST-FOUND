@@ -7,11 +7,19 @@ export type Category =
   | "Bags & Personal"
   | "Other";
 
+export type Venue =
+  | "Herat University"
+  | "Herat Regional Hospital"
+  | "Schools & Academies"
+  | "Office / Conference"
+  | "Public / Other";
+
 export interface Item {
   id: string;
   status: ItemStatus;
   title: string;
   category: Category;
+  venue: Venue;
   location: string;
   description: string;
   contact: string;
@@ -37,6 +45,7 @@ export const ITEM_LIMITS = {
 
 export type FilterTab = "all" | ItemStatus;
 export type CategoryFilter = "all" | Category;
+export type VenueFilter = "all" | Venue;
 
 export const CATEGORIES: Category[] = [
   "Documents & IDs",
@@ -44,6 +53,14 @@ export const CATEGORIES: Category[] = [
   "Keys & Wallet",
   "Bags & Personal",
   "Other",
+];
+
+export const VENUES: Venue[] = [
+  "Herat University",
+  "Herat Regional Hospital",
+  "Schools & Academies",
+  "Office / Conference",
+  "Public / Other",
 ];
 
 export const CATEGORY_META: Record<

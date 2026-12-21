@@ -1,40 +1,51 @@
-# FINDIT — Lost & Found
+# FINDIT — Lost & Found for Campuses & Venues
 
-A mobile-first lost and found board for Herat, Afghanistan, designed to scale to any city. Version 1 runs entirely in the browser with no API keys, accounts, or database setup.
+A mobile-first lost and found board for universities, schools, hospitals, offices and conferences. Started in Herat, Afghanistan and built to scale to any city. Version 2 stores every listing in Neon Postgres so staff, security desks and owners share one live board per venue.
 
 ## Run locally
 
-```bash
+```
 npm install
+```
+
+Create `.env.local` with your Neon Postgres connection string (see `.env.example`):
+
+```
+DATABASE_URL="postgresql://user:password@host/dbname?sslmode=require"
+```
+
+```
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open [http://localhost:3000](http://localhost:3000).
 
 ## Production
 
-```bash
+```
 npm run build
 npm run start
 ```
 
 ## Deploy on Vercel
 
-Import the repository or run `vercel` in this folder. Next.js is detected automatically — no environment variables are required.
+Import the repository and connect a Neon Postgres database. The Neon integration adds `DATABASE_URL` automatically. The `items` table is created on the first request and the four venue demo listings are seeded automatically.
 
 ## How it works
 
-- **Demo feed**: four realistic Herat listings (two lost, two found) are loaded on every visit so the feed is never empty.
-- **Report an item**: choose Lost or Found, fill in the details, attach an optional photo (converted to an optimised data URL in the browser) and post. New posts appear at the top of the feed.
-- **Persistence**: user posts are stored in `localStorage` under `findit.items.v1` and merged with the demo items on refresh. Nothing leaves the device in Version 1.
-- **Search and filters**: instant search across titles, descriptions, locations and categories; status tabs; category pills; newest/oldest sort.
+- **Venue boards**: every item belongs to a venue — Herat University, Herat Regional Hospital, Schools & Academies, Office / Conference, or Public / Other — alongside a specific room or area. Cards show a venue badge and the filter bar can narrow the board to one venue.
+- **Demo feed**: four realistic venue listings (Herat University, Herat Regional Hospital, Jami High School and a Herat tech conference) are loaded on first run so the feed is never empty.
+- **Smart search**: the hero search bar suggests matching venues, categories and live items as you type or focus, with Arrow Up/Down, Enter, Escape and click-to-select.
+- **Report an item**: choose Lost or Found, fill in the details, pick the venue, attach an optional photo (optimised to a data URL in the browser) and post to `/api/items`.
+- **API**: `GET /api/items` returns items newest first and accepts `q`, `status`, `category`, `venue` and `sort`; `POST /api/items` validates and saves a new item.
 - **Contact / Claim**: reveals the poster's contact info, builds a ready-to-send message, deep-links to WhatsApp or a phone call, and copies the message with one tap.
 
 ## Structure
 
 ```
+app/api/items/  GET and POST route handlers backed by Neon Postgres
 app/            layout, page, icons, global styles
-components/     header, hero, filter bar, item card, modals, footer, app shell
-lib/            types, demo data, localStorage helpers, utilities
+components/     header, hero with autocomplete, filter bar, item card, modals, footer, app shell
+lib/            types, venues, demo data, database client, validation, API client, utilities
 public/demo/    local SVG illustrations for the demo items
 ```

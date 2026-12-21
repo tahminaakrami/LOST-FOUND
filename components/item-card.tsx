@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { CATEGORY_META, type Item } from "@/lib/types";
 import { cn, formatRelativeTime } from "@/lib/utils";
-import { CATEGORY_ICONS, CheckIcon, ClockIcon, PinIcon, SearchXIcon } from "./icons";
+import { CATEGORY_ICONS, CheckIcon, ClockIcon, PinIcon, SearchXIcon, VENUE_ICONS } from "./icons";
 
 interface ItemCardProps {
   item: Item;
@@ -15,6 +15,7 @@ interface ItemCardProps {
 export default function ItemCard({ item, index, highlighted = false, onContact }: ItemCardProps) {
   const isLost = item.status === "lost";
   const CategoryIcon = CATEGORY_ICONS[item.category] ?? CATEGORY_ICONS.Other;
+  const VenueIcon = VENUE_ICONS[item.venue] ?? VENUE_ICONS["Public / Other"];
   const slug = CATEGORY_META[item.category]?.slug ?? "other";
   const style = { "--enter-delay": `${Math.min(index, 8) * 60}ms` } as CSSProperties;
 
@@ -44,6 +45,10 @@ export default function ItemCard({ item, index, highlighted = false, onContact }
       </div>
 
       <div className="card-body">
+        <span className="card-venue">
+          <VenueIcon size={13} />
+          {item.venue}
+        </span>
         <h3 className="card-title">{item.title}</h3>
         <p className="card-location">
           <PinIcon size={15} />

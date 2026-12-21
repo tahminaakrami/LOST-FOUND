@@ -11,8 +11,8 @@ export function CtaBand({ onReport }: CtaBandProps) {
       <div className="cta-band-glow" aria-hidden="true" />
       <div className="cta-band-copy">
         <span className="eyebrow eyebrow--light">Your turn to help</span>
-        <h2 id="cta-title">Missing something right now?</h2>
-        <p>Post it in under a minute — someone in Herat may already have it.</p>
+        <h2 id="cta-title">Missing something at your venue?</h2>
+        <p>Post it in under a minute — the front desk or security office may already have it.</p>
       </div>
       <button type="button" className="btn btn-primary btn-lg" onClick={onReport}>
         <PlusIcon size={20} />
@@ -29,8 +29,8 @@ export default function SiteFooter() {
         <div className="footer-brand">
           <Brand light markSize={40} />
           <p>
-            Reuniting people with what matters. Started in Herat, Afghanistan — designed to scale to every
-            city in the world.
+            The lost &amp; found board for universities, schools, hospitals, offices and events.
+            Started in Herat, Afghanistan — designed to scale to every city in the world.
           </p>
         </div>
         <div className="footer-col">
@@ -47,12 +47,12 @@ export default function SiteFooter() {
           </p>
           <p className="footer-note">
             <ShieldIcon size={16} />
-            Version 1 keeps your posts on this device — no account needed.
+            Every post goes straight to your venue&apos;s live board — no account needed.
           </p>
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>© 2026 FINDIT · Version 1</span>
+        <span>© 2026 FINDIT · Version 2</span>
         <span>Made for Herat · Built for the world</span>
       </div>
     </footer>

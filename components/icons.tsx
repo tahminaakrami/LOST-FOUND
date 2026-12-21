@@ -227,6 +227,62 @@ export function MegaphoneIcon(props: IconProps) {
   );
 }
 
+export function GraduationIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M3 9.5 12 5l9 4.5-9 4.5-9-4.5Z" />
+      <path d="M6.5 11.8v4c0 1.5 2.5 2.7 5.5 2.7s5.5-1.2 5.5-2.7v-4M21 9.5v5" />
+    </Base>
+  );
+}
+
+export function HospitalIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 21V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5V21" />
+      <path d="M2.5 21h19M12 8v5M9.5 10.5h5" />
+      <path d="M10 21v-3.5h4V21" />
+    </Base>
+  );
+}
+
+export function SchoolIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 21V10.5l8-5 8 5V21" />
+      <path d="M2.5 21h19M9 21v-5.5h6V21" />
+      <path d="M12 8.5v2" />
+    </Base>
+  );
+}
+
+export function BriefcaseIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="3" y="7.5" width="18" height="12.5" rx="2.4" />
+      <path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3 12.5h18M10.5 12.5v2h3v-2" />
+    </Base>
+  );
+}
+
+export function BuildingIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 21V5.5A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5V21" />
+      <path d="M15 10h3.5A1.5 1.5 0 0 1 20 11.5V21M2.5 21h19" />
+      <path d="M7.5 8h4M7.5 11.5h4M7.5 15h4M7.5 18.5h4" />
+    </Base>
+  );
+}
+
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="m6 9.5 6 6 6-6" />
+    </Base>
+  );
+}
+
 export function WhatsAppIcon({ size = 20, ...props }: IconProps) {
   return (
     <svg
@@ -249,4 +305,12 @@ export const CATEGORY_ICONS = {
   "Keys & Wallet": KeyIcon,
   "Bags & Personal": BagIcon,
   Other: GridIcon,
+} as const;
+
+export const VENUE_ICONS = {
+  "Herat University": GraduationIcon,
+  "Herat Regional Hospital": HospitalIcon,
+  "Schools & Academies": SchoolIcon,
+  "Office / Conference": BriefcaseIcon,
+  "Public / Other": BuildingIcon,
 } as const;
