@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { createItem, DatabaseNotConfiguredError, listItems } from "@/lib/db";
+import { CORS_HEADERS } from "@/lib/discovery";
 import {
   CATEGORIES,
   ITEM_LIMITS,
@@ -12,10 +13,14 @@ import { validateItemInput } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-const noStore = { "Cache-Control": "no-store" };
+const noStore = { ...CORS_HEADERS, "Cache-Control": "no-store" };
 
 function json(data: unknown, status = 200): Response {
   return Response.json(data, { status, headers: noStore });
+}
+
+export function OPTIONS(): Response {
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
 function handleError(error: unknown, action: "load" | "post"): Response {
